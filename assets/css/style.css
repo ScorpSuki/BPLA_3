@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --main-dark: #0F1F14;
+  --accent: #4CAF50;
+  --deep: #1E3D2B;
+}
+
+body {
+  background: linear-gradient(180deg, #0F1F14 0%, #0A140D 100%);
+  color: #E8F5E9;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.stage-header {
+  background: linear-gradient(90deg, #1E3D2B, #2E7D32);
+  box-shadow: 0 15px 35px rgba(76, 175, 80, 0.3);
+}
+
+.btn-stage {
+  background: linear-gradient(90deg, #2E7D32, #4CAF50);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-stage:hover {
+  transform: translateY(-6px) scale(1.05);
+  box-shadow: 0 25px 40px rgba(76, 175, 80, 0.5);
+}
+
+.glass {
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(76,175,80,0.25);
+}

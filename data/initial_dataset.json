@@ -1,0 +1,128 @@
+{
+  "dataset_name": "BPLA_Almaty_Sample_Dataset",
+  "description": "Симуляция данных с камеры и GPS для интеллектуальной системы управления БПЛА (Алматы)",
+  "date_created": "2026-04-02",
+  "total_records": 12,
+  "records": [
+    {
+      "id": 1,
+      "timestamp": "2026-04-02T23:24:15Z",
+      "gps": { "lat": 43.25678, "lon": 76.94235, "alt": 845.3 },
+      "camera": { "frame_id": "frame_001.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.42,
+      "raw_nir": 0.68,
+      "ndvi": 0.235,
+      "status": "raw"
+    },
+    {
+      "id": 2,
+      "timestamp": "2026-04-02T23:24:18Z",
+      "gps": { "lat": 43.25712, "lon": 76.94310, "alt": 846.8 },
+      "camera": { "frame_id": "frame_002.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.38,
+      "raw_nir": 0.71,
+      "ndvi": 0.303,
+      "status": "raw"
+    },
+    {
+      "id": 3,
+      "timestamp": "2026-04-02T23:24:22Z",
+      "gps": { "lat": 43.25745, "lon": 76.94405, "alt": 848.1 },
+      "camera": { "frame_id": "frame_003.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.51,
+      "raw_nir": 0.65,
+      "ndvi": 0.121,
+      "status": "raw"
+    },
+    {
+      "id": 4,
+      "timestamp": "2026-04-02T23:24:27Z",
+      "gps": { "lat": 43.25810, "lon": 76.94520, "alt": 849.5 },
+      "camera": { "frame_id": "frame_004.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.29,
+      "raw_nir": 0.78,
+      "ndvi": 0.458,
+      "status": "raw"
+    },
+    {
+      "id": 5,
+      "timestamp": "2026-04-02T23:24:31Z",
+      "gps": { "lat": 43.25867, "lon": 76.94615, "alt": 851.2 },
+      "camera": { "frame_id": "frame_005.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.45,
+      "raw_nir": 0.69,
+      "ndvi": 0.210,
+      "status": "raw"
+    },
+    {
+      "id": 6,
+      "timestamp": "2026-04-02T23:24:35Z",
+      "gps": { "lat": 43.25920, "lon": 76.94730, "alt": 852.7 },
+      "camera": { "frame_id": "frame_006.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.33,
+      "raw_nir": 0.75,
+      "ndvi": 0.389,
+      "status": "raw"
+    },
+    {
+      "id": 7,
+      "timestamp": "2026-04-02T23:24:40Z",
+      "gps": { "lat": 43.25985, "lon": 76.94810, "alt": 854.0 },
+      "camera": { "frame_id": "frame_007.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.48,
+      "raw_nir": 0.62,
+      "ndvi": 0.127,
+      "status": "raw"
+    },
+    {
+      "id": 8,
+      "timestamp": "2026-04-02T23:24:45Z",
+      "gps": { "lat": 43.26040, "lon": 76.94925, "alt": 855.3 },
+      "camera": { "frame_id": "frame_008.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.27,
+      "raw_nir": 0.81,
+      "ndvi": 0.500,
+      "status": "raw"
+    },
+    {
+      "id": 9,
+      "timestamp": "2026-04-02T23:24:50Z",
+      "gps": { "lat": 43.26105, "lon": 76.95010, "alt": 856.8 },
+      "camera": { "frame_id": "frame_009.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.41,
+      "raw_nir": 0.70,
+      "ndvi": 0.261,
+      "status": "raw"
+    },
+    {
+      "id": 10,
+      "timestamp": "2026-04-02T23:24:55Z",
+      "gps": { "lat": 43.26170, "lon": 76.95120, "alt": 858.1 },
+      "camera": { "frame_id": "frame_010.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.35,
+      "raw_nir": 0.74,
+      "ndvi": 0.358,
+      "status": "raw"
+    },
+    {
+      "id": 11,
+      "timestamp": "2026-04-02T23:25:00Z",
+      "gps": { "lat": 43.26235, "lon": 76.95205, "alt": 859.4 },
+      "camera": { "frame_id": "frame_011.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.44,
+      "raw_nir": 0.67,
+      "ndvi": 0.207,
+      "status": "raw"
+    },
+    {
+      "id": 12,
+      "timestamp": "2026-04-02T23:25:05Z",
+      "gps": { "lat": 43.26300, "lon": 76.95310, "alt": 860.7 },
+      "camera": { "frame_id": "frame_012.jpg", "resolution": "1920x1080" },
+      "raw_red": 0.31,
+      "raw_nir": 0.79,
+      "ndvi": 0.436,
+      "status": "raw"
+    }
+  ]
+}

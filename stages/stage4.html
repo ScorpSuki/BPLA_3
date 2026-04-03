@@ -1,0 +1,185 @@
+<!-- stage4.html -->
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Этап 4 — Объектілерді анықтау</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .btn-stage { background: linear-gradient(135deg, #D4AF77, #B8925A); color: #2C1F14; font-weight: bold; transition: all 0.3s; }
+    .btn-stage:hover { transform: scale(1.02); filter: brightness(1.05); }
+    .glass { background: rgba(63, 42, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 119, 0.3); }
+    .stage-header { background: rgba(63, 42, 30, 0.9); backdrop-filter: blur(10px); border: 1px solid #D4AF77; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#2C1F14] to-[#1F160F] text-[#F5EDE3]">
+  <div class="max-w-6xl mx-auto px-8 py-8">
+    <div class="stage-header rounded-3xl p-8 flex justify-between items-center mb-12">
+      <div class="flex items-center gap-6">
+        <div class="text-7xl font-black text-[#D4AF77]">04</div>
+        <div>
+          <h1 class="text-5xl font-bold">Объектілерді анықтау</h1>
+          <p class="text-[#D4AF77] text-2xl">YOLOv8 — нақты картада</p>
+        </div>
+      </div>
+      <a href="../index.html" class="text-[#D4AF77] hover:text-white text-xl">← Бас бетке</a>
+    </div>
+
+    <!-- Stage3 деректері туралы хабарлама -->
+    <div id="stage3Info" class="glass rounded-3xl p-4 mb-6 text-center hidden">
+      <span class="text-[#D4AF77]">⚙️ Stage3 PID параметрлері:</span>
+      <span id="pidInfo" class="font-bold"></span>
+    </div>
+
+    <div class="glass rounded-3xl p-8">
+      <h2 class="text-3xl font-semibold mb-4 text-[#D4AF77]">Алматы картасы — YOLOv8 объектілерді анықтау</h2>
+      <div id="map" class="h-[560px] rounded-3xl border-4 border-[#D4AF77]"></div>
+
+      <div class="flex gap-4 mt-8">
+        <button onclick="runYOLO()" class="flex-1 btn-stage py-6 text-2xl rounded-3xl">
+          🔍 YOLOv8-ді іске қосу (5 объект)
+        </button>
+        <button onclick="clearDetections()" class="flex-1 bg-[#3F2A1E] hover:bg-red-900 py-6 text-2xl rounded-3xl">
+          🗑️ Барлығын тазалау
+        </button>
+      </div>
+
+      <div id="detectionsList" class="mt-8"></div>
+    </div>
+
+    <div class="flex justify-between mt-12">
+      <a href="stage3.html" class="btn-stage px-10 py-5 rounded-3xl text-xl">← Алдыңғы</a>
+      <a href="stage5.html" id="nextBtn" class="btn-stage px-10 py-5 rounded-3xl text-xl opacity-50 pointer-events-none">Келесі этап →</a>
+    </div>
+  </div>
+
+  <script>
+    let map;
+    let detections = [];
+    let markers = [];
+
+    const objectTypes = [
+      { emoji: "🌳", name: "Ағаш (Tree)" },
+      { emoji: "🌲", name: "Қарағай (Pine)" },
+      { emoji: "🏢", name: "Ғимарат (Building)" },
+      { emoji: "🛤️", name: "Жол (Road)" },
+      { emoji: "🚗", name: "Көлік (Car)" },
+      { emoji: "👤", name: "Адам (Person)" }
+    ];
+
+    function initMap() {
+      // Stage3 PID деректерін тексеру
+      const pidData = localStorage.getItem('pidParameters');
+      if (pidData) {
+        const pid = JSON.parse(pidData);
+        document.getElementById('stage3Info').classList.remove('hidden');
+        document.getElementById('pidInfo').textContent = `Kp=${pid.kp}, Ki=${pid.ki}, Kd=${pid.kd} | Тұрақтылық: ${pid.stability}%`;
+      }
+
+      map = L.map('map').setView([43.25, 76.95], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+      map.on('click', function(e) {
+        addDetection(e.latlng);
+      });
+
+      loadSavedDetections();
+    }
+
+    function addDetection(latlng) {
+      const lat = latlng.lat.toFixed(6);
+      const lng = latlng.lng.toFixed(6);
+      const type = objectTypes[Math.floor(Math.random() * objectTypes.length)];
+
+      const marker = L.marker([latlng.lat, latlng.lng], {
+        icon: L.divIcon({ className: 'text-4xl', html: type.emoji, iconSize: [40, 40] })
+      }).addTo(map).bindPopup(`<b>${type.name}</b><br>Lat: ${lat}<br>Lng: ${lng}`);
+
+      markers.push(marker);
+      detections.push({ emoji: type.emoji, name: type.name, lat, lng, timestamp: new Date().toISOString() });
+
+      renderDetectionsList();
+      saveDetectionsToStorage();
+      
+      // Кемінде 1 объект анықталса келесі этапқа өтуге болады
+      if (detections.length >= 1) {
+        document.getElementById('nextBtn').classList.remove('opacity-50', 'pointer-events-none');
+      }
+    }
+
+    function runYOLO() {
+      const centerLat = 43.25;
+      const centerLng = 76.95;
+
+      for (let i = 0; i < 5; i++) {
+        const offsetLat = (Math.random() - 0.5) * 0.008;
+        const offsetLng = (Math.random() - 0.5) * 0.012;
+        const latlng = { lat: centerLat + offsetLat, lng: centerLng + offsetLng };
+        addDetection(latlng);
+      }
+      alert("🔥 YOLOv8 іске қосылды! 5 объект анықталды және SLAM үшін сақталды.");
+    }
+
+    function saveDetectionsToStorage() {
+      localStorage.setItem('yoloDetections', JSON.stringify(detections));
+      localStorage.setItem('stage4Completed', 'true');
+    }
+
+    function loadSavedDetections() {
+      const saved = localStorage.getItem('yoloDetections');
+      if (!saved) return;
+      const data = JSON.parse(saved);
+
+      detections = [];
+      data.forEach(item => {
+        const marker = L.marker([parseFloat(item.lat), parseFloat(item.lng)], {
+          icon: L.divIcon({ className: 'text-4xl', html: item.emoji, iconSize: [40, 40] })
+        }).addTo(map).bindPopup(`<b>${item.name}</b><br>Lat: ${item.lat}<br>Lng: ${item.lng}`);
+        markers.push(marker);
+        detections.push(item);
+      });
+      renderDetectionsList();
+      
+      if (detections.length >= 1) {
+        document.getElementById('nextBtn').classList.remove('opacity-50', 'pointer-events-none');
+      }
+    }
+
+    function clearDetections() {
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+      detections = [];
+      localStorage.removeItem('yoloDetections');
+      renderDetectionsList();
+      document.getElementById('nextBtn').classList.add('opacity-50', 'pointer-events-none');
+      alert("🗑️ Барлық YOLO объектілері тазаланды.");
+    }
+
+    function renderDetectionsList() {
+      const container = document.getElementById('detectionsList');
+      if (detections.length === 0) {
+        container.innerHTML = `<p class="text-center text-[#D4AF77] py-8">Әзірше ешбір объект анықталған жоқ...</p>`;
+        return;
+      }
+      let html = `<h3 class="text-2xl font-semibold mb-4 text-[#D4AF77]">YOLO анықтаған объектілер (${detections.length}) — SLAM үшін сақталды</h3>`;
+      html += `<div class="grid grid-cols-1 gap-3">`;
+      detections.forEach((d, i) => {
+        html += `<div class="glass rounded-3xl p-4 flex items-center gap-4">
+            <div class="text-5xl">${d.emoji}</div>
+            <div class="flex-1">
+              <div class="font-bold">${d.name}</div>
+              <div class="text-sm text-[#D4AF77]">Lat: ${d.lat} | Lng: ${d.lng}</div>
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    document.addEventListener('DOMContentLoaded', initMap);
+  </script>
+</body>
+</html>

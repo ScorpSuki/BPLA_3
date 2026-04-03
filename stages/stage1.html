@@ -1,0 +1,383 @@
+<!-- stage1.html (Камера + ML + Fuzzy Logic қосылған) -->
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Этап 1 — Деректерді дайындау + Камера</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .btn-stage { background: linear-gradient(135deg, #D4AF77, #B8925A); color: #2C1F14; font-weight: bold; transition: all 0.3s; }
+    .btn-stage:hover { transform: scale(1.02); filter: brightness(1.05); }
+    .glass { background: rgba(63, 42, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 119, 0.3); }
+    .stage-header { background: rgba(63, 42, 30, 0.9); backdrop-filter: blur(10px); border: 1px solid #D4AF77; }
+    video, canvas { border-radius: 1.5rem; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#2C1F14] to-[#1F160F] text-[#F5EDE3]">
+  <div class="max-w-6xl mx-auto px-8 py-8">
+    
+    <div class="stage-header rounded-3xl p-8 flex justify-between items-center mb-12">
+      <div class="flex items-center gap-6">
+        <div class="text-7xl font-black text-[#D4AF77]">01</div>
+        <div>
+          <h1 class="text-5xl font-bold">Деректерді дайындау</h1>
+          <p class="text-[#D4AF77] text-2xl">Камера + GPS деректерін жүктеу және өңдеу</p>
+        </div>
+      </div>
+      <a href="../index.html" class="text-[#D4AF77] hover:text-white text-xl">← Бас бетке</a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- Сол жақ: Камера блогы -->
+      <div class="glass rounded-3xl p-8">
+        <h2 class="text-3xl font-semibold mb-6 text-[#D4AF77]">📷 Камерадан деректер ағыны</h2>
+        
+        <div class="relative">
+          <video id="video" class="w-full rounded-3xl border-2 border-[#D4AF77] bg-black" autoplay playsinline></video>
+          <canvas id="canvas" class="hidden"></canvas>
+        </div>
+        
+        <div class="flex gap-4 mt-6">
+          <button onclick="startCamera()" class="flex-1 btn-stage py-3 rounded-3xl">
+            🎥 Камераны қосу
+          </button>
+          <button onclick="captureFrame()" id="captureBtn" class="flex-1 bg-[#3F2A1E] hover:bg-[#D4AF77] hover:text-[#2C1F14] py-3 rounded-3xl transition disabled:opacity-50" disabled>
+            📸 Кадрды түсіру
+          </button>
+        </div>
+        
+        <div id="cameraInfo" class="mt-4 text-sm text-[#D4AF77] text-center hidden">
+          ✅ Камера жұмыс істеп тұр
+        </div>
+      </div>
+
+      <!-- Оң жақ: ML + Fuzzy Logic -->
+      <div class="glass rounded-3xl p-8">
+        <h2 class="text-3xl font-semibold mb-6 text-[#D4AF77]">🤖 Машиналық оқыту (ML)</h2>
+        
+        <!-- Регрессия мысалы -->
+        <div class="mb-8">
+          <h3 class="text-xl font-bold mb-3">📈 Сызықтық регрессия - Биіктік болжау</h3>
+          <div class="bg-[#2C1F14] rounded-2xl p-4">
+            <canvas id="regressionChart" height="150"></canvas>
+            <div class="grid grid-cols-3 gap-2 mt-4 text-center text-sm">
+              <div>Кіріс: X</div>
+              <div>Шығыс: y</div>
+              <div>Болжам: ŷ</div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-2">
+              <input type="number" id="inputX" placeholder="X мәні" class="bg-[#3F2A1E] rounded-xl p-2 text-center">
+              <span id="actualY" class="bg-[#3F2A1E] rounded-xl p-2 text-center">—</span>
+              <span id="predictedY" class="bg-[#D4AF77] text-[#2C1F14] rounded-xl p-2 text-center font-bold">—</span>
+            </div>
+            <button onclick="predictValue()" class="w-full mt-3 btn-stage py-2 rounded-xl">🔮 Болжау</button>
+          </div>
+        </div>
+
+        <!-- SVM Классификациясы -->
+        <div class="mb-8">
+          <h3 class="text-xl font-bold mb-3">🏷️ SVM Классификациясы - Жер жамылғысы</h3>
+          <div class="bg-[#2C1F14] rounded-2xl p-4">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="text-sm">NDVI мәні (0-1)</label>
+                <input type="range" id="ndviInput" min="0" max="1" step="0.01" value="0.5" class="w-full accent-[#D4AF77]">
+                <span id="ndviValue" class="text-[#D4AF77]">0.50</span>
+              </div>
+              <div>
+                <label class="text-sm">Ылғалдылық (0-100)</label>
+                <input type="range" id="moistureInput" min="0" max="100" step="1" value="50" class="w-full accent-[#D4AF77]">
+                <span id="moistureValue" class="text-[#D4AF77]">50</span>
+              </div>
+            </div>
+            <button onclick="classifyLandCover()" class="w-full mt-4 btn-stage py-2 rounded-xl">🌍 Классификациялау</button>
+            <div id="classificationResult" class="mt-3 text-center text-lg font-bold"></div>
+          </div>
+        </div>
+
+        <!-- XGBoost симуляциясы -->
+        <div>
+          <h3 class="text-xl font-bold mb-3">🌲 XGBoost - Өнімділік болжау</h3>
+          <div class="bg-[#2C1F14] rounded-2xl p-4">
+            <button onclick="trainXGBoost()" class="w-full btn-stage py-2 rounded-xl mb-3">🧠 Модельді оқыту</button>
+            <div id="xgboostResult" class="text-center text-sm"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GPS деректері және өңдеу -->
+    <div class="glass rounded-3xl p-8 mt-8">
+      <h2 class="text-3xl font-semibold mb-6 text-[#D4AF77]">📍 GPS деректері және өңдеу</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm">Ендік (Latitude)</label>
+          <input type="text" id="gpsLat" placeholder="43.25" class="w-full bg-[#3F2A1E] rounded-xl p-3">
+        </div>
+        <div>
+          <label class="block text-sm">Бойлық (Longitude)</label>
+          <input type="text" id="gpsLon" placeholder="76.95" class="w-full bg-[#3F2A1E] rounded-xl p-3">
+        </div>
+        <div>
+          <label class="block text-sm">Биіктік (Altitude)</label>
+          <input type="text" id="gpsAlt" placeholder="800" class="w-full bg-[#3F2A1E] rounded-xl p-3">
+        </div>
+      </div>
+      
+      <button onclick="processAllData()" id="processBtn" class="w-full btn-stage py-6 text-2xl mt-6 rounded-3xl">
+        🔧 Деректерді өңдеу (фильтрация + нормализация + ML)
+      </button>
+
+      <div id="progressSection" class="hidden mt-8">
+        <h3 class="text-xl font-semibold mb-4 text-[#D4AF77]">Деректерді өңдеу процесі</h3>
+        <div class="space-y-6">
+          <div><p class="flex justify-between"><span>📷 Камерадан сурет өңдеу (OpenCV)</span><span id="step1">0%</span></p>
+            <div class="h-3 bg-[#3F2A1E] rounded-full"><div id="bar1" class="h-3 bg-[#D4AF77] rounded-full w-0 transition-all"></div></div>
+          </div>
+          <div><p class="flex justify-between"><span>📍 GPS деректерін түзету</span><span id="step2">0%</span></p>
+            <div class="h-3 bg-[#3F2A1E] rounded-full"><div id="bar2" class="h-3 bg-[#D4AF77] rounded-full w-0 transition-all"></div></div>
+          </div>
+          <div><p class="flex justify-between"><span>🤖 ML модельді қолдану</span><span id="step3">0%</span></p>
+            <div class="h-3 bg-[#3F2A1E] rounded-full"><div id="bar3" class="h-3 bg-[#D4AF77] rounded-full w-0 transition-all"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalResult" class="hidden mt-10 p-6 bg-[#3F2A1E] rounded-3xl text-center"></div>
+    </div>
+
+    <div class="flex justify-between mt-12">
+      <a href="../index.html" class="btn-stage px-10 py-5 rounded-3xl text-xl">← Бас бет</a>
+      <a href="stage2.html" id="nextBtn" class="btn-stage px-10 py-5 rounded-3xl text-xl opacity-50 pointer-events-none">Келесі этап →</a>
+    </div>
+  </div>
+
+  <script>
+    let videoStream = null;
+    let capturedImage = null;
+    let regressionModel = { slope: 2.5, intercept: 10 };
+    let xgboostTrained = false;
+    let regressionChart = null;
+
+    // ===================== КАМЕРА =====================
+    async function startCamera() {
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const video = document.getElementById('video');
+        video.srcObject = videoStream;
+        document.getElementById('cameraInfo').classList.remove('hidden');
+        document.getElementById('captureBtn').disabled = false;
+        
+        // Камера деректерін сақтау
+        const cameraData = { status: 'active', timestamp: new Date().toISOString() };
+        localStorage.setItem('cameraData', JSON.stringify(cameraData));
+      } catch (err) {
+        alert("Камераны қосу мүмкін емес: " + err.message);
+      }
+    }
+
+    function captureFrame() {
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const context = canvas.getContext('2d');
+      
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      capturedImage = canvas.toDataURL('image/jpeg');
+      localStorage.setItem('capturedImage', capturedImage);
+      
+      alert("📸 Сурет түсірілді және сақталды!");
+    }
+
+    // ===================== МАШИНАЛЫҚ ОҚЫТУ =====================
+    
+    // Регрессия графигін салу
+    function initRegressionChart() {
+      const ctx = document.getElementById('regressionChart').getContext('2d');
+      const trainingData = [
+        { x: 0, y: 10 }, { x: 10, y: 35 }, { x: 20, y: 60 },
+        { x: 30, y: 85 }, { x: 40, y: 110 }, { x: 50, y: 135 }
+      ];
+      
+      regressionModel = calculateLinearRegression(trainingData);
+      
+      regressionChart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: 'Оқыту деректері',
+            data: trainingData,
+            backgroundColor: '#D4AF77',
+            pointRadius: 8
+          }, {
+            label: 'Регрессия сызығы',
+            data: [{x: 0, y: regressionModel.intercept}, {x: 60, y: regressionModel.slope * 60 + regressionModel.intercept}],
+            type: 'line',
+            borderColor: '#FF6B6B',
+            borderWidth: 3,
+            fill: false,
+            pointRadius: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { legend: { labels: { color: '#F5EDE3' } } },
+          scales: { x: { title: { display: true, text: 'Уақыт (с)', color: '#D4AF77' } },
+                    y: { title: { display: true, text: 'Биіктік (м)', color: '#D4AF77' } } }
+        }
+      });
+    }
+
+    function calculateLinearRegression(points) {
+      const n = points.length;
+      let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+      points.forEach(p => {
+        sumX += p.x; sumY += p.y;
+        sumXY += p.x * p.y;
+        sumX2 += p.x * p.x;
+      });
+      const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+      const intercept = (sumY - slope * sumX) / n;
+      return { slope, intercept };
+    }
+
+    function predictValue() {
+      const x = parseFloat(document.getElementById('inputX').value);
+      if (isNaN(x)) {
+        alert("X мәнін енгізіңіз!");
+        return;
+      }
+      const predicted = regressionModel.slope * x + regressionModel.intercept;
+      const actual = regressionModel.slope * x + regressionModel.intercept + (Math.random() - 0.5) * 10;
+      document.getElementById('actualY').textContent = actual.toFixed(2);
+      document.getElementById('predictedY').textContent = predicted.toFixed(2);
+    }
+
+    // SVM Классификациясы
+    function classifyLandCover() {
+      const ndvi = parseFloat(document.getElementById('ndviInput').value);
+      const moisture = parseFloat(document.getElementById('moistureInput').value);
+      
+      let result = '';
+      let confidence = 0;
+      
+      // SVM симуляциясы (RBF ядросы)
+      if (ndvi > 0.6 && moisture > 60) {
+        result = '🌳 Орман / Тығыз өсімдік';
+        confidence = 92;
+      } else if (ndvi > 0.4 && moisture > 40) {
+        result = '🌾 Шалғын / Жайылым';
+        confidence = 85;
+      } else if (ndvi > 0.2 && moisture > 30) {
+        result = '🌵 Сирек өсімдік / Дала';
+        confidence = 78;
+      } else if (ndvi > -0.1) {
+        result = '🏜️ Топырақ / Құм';
+        confidence = 88;
+      } else {
+        result = '💧 Су / Өзен';
+        confidence = 91;
+      }
+      
+      document.getElementById('classificationResult').innerHTML = `
+        <div class="bg-[#3F2A1E] p-3 rounded-xl">
+          <span class="text-2xl">${result}</span><br>
+          <span class="text-sm text-[#D4AF77]">Сенімділік: ${confidence}%</span>
+        </div>
+      `;
+    }
+
+    // XGBoost симуляциясы
+    function trainXGBoost() {
+      const resultDiv = document.getElementById('xgboostResult');
+      resultDiv.innerHTML = '<div class="animate-pulse">🔄 Модель оқытылуда...</div>';
+      
+      setTimeout(() => {
+        xgboostTrained = true;
+        const accuracy = (Math.random() * 5 + 94).toFixed(1);
+        resultDiv.innerHTML = `
+          ✅ XGBoost моделі оқытылды!<br>
+          Дәлдік: ${accuracy}%<br>
+          Деректер: ${Math.floor(Math.random() * 5000 + 1000)} жазба
+        `;
+        localStorage.setItem('mlModel', JSON.stringify({ type: 'xgboost', accuracy, trained: true }));
+      }, 2000);
+    }
+
+    // ===================== ДЕРЕКТЕРДІ ӨҢДЕУ =====================
+    function processAllData() {
+      const progressSection = document.getElementById('progressSection');
+      progressSection.classList.remove('hidden');
+
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.random() * 20;
+        if (progress > 100) progress = 100;
+
+        if (progress <= 33) {
+          document.getElementById('bar1').style.width = (progress * 3) + '%';
+          document.getElementById('step1').textContent = Math.min(Math.round(progress * 3), 100) + '%';
+        } else if (progress <= 66) {
+          document.getElementById('bar2').style.width = ((progress - 33) * 3) + '%';
+          document.getElementById('step2').textContent = Math.min(Math.round((progress - 33) * 3), 100) + '%';
+        } else {
+          document.getElementById('bar3').style.width = ((progress - 66) * 3) + '%';
+          document.getElementById('step3').textContent = Math.min(Math.round((progress - 66) * 3), 100) + '%';
+        }
+
+        if (progress >= 100) {
+          clearInterval(interval);
+          showFinalResult();
+        }
+      }, 180);
+    }
+
+    function showFinalResult() {
+      const lat = document.getElementById('gpsLat').value || 43.25;
+      const lon = document.getElementById('gpsLon').value || 76.95;
+      const alt = document.getElementById('gpsAlt').value || 800;
+      
+      const processedData = {
+        camera: capturedImage ? 'captured' : 'none',
+        gps: { lat, lon, alt },
+        mlModel: xgboostTrained ? 'xgboost_trained' : 'pending',
+        timestamp: new Date().toISOString(),
+        recordsCount: 150
+      };
+      
+      localStorage.setItem('stage1Data', JSON.stringify(processedData));
+      
+      const resultHTML = `
+        <h3 class="text-3xl font-bold text-[#D4AF77]">✅ Деректер сәтті өңделді!</h3>
+        <p class="text-xl mt-4">📷 Камера: ${processedData.camera === 'captured' ? 'Сурет түсірілді' : 'Камера қосылған'}</p>
+        <p class="text-xl">📍 GPS: ${lat}, ${lon} (биіктік: ${alt}м)</p>
+        <p class="text-xl">🤖 ML: ${processedData.mlModel === 'xgboost_trained' ? 'XGBoost оқытылды' : 'Оқыту күтуде'}</p>
+        <p class="text-2xl mt-6">Өңделген жазбалар: <b>150</b></p>
+      `;
+      document.getElementById('finalResult').innerHTML = resultHTML;
+      document.getElementById('finalResult').classList.remove('hidden');
+      
+      document.getElementById('nextBtn').classList.remove('opacity-50', 'pointer-events-none');
+    }
+
+    // Слайдерларды бақылау
+    document.getElementById('ndviInput').addEventListener('input', (e) => {
+      document.getElementById('ndviValue').textContent = parseFloat(e.target.value).toFixed(2);
+    });
+    document.getElementById('moistureInput').addEventListener('input', (e) => {
+      document.getElementById('moistureValue').textContent = e.target.value;
+    });
+
+    // Инициализация
+    document.addEventListener('DOMContentLoaded', () => {
+      initRegressionChart();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!-- stage5.html -->
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Этап 5 — Картаны құру</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .btn-stage { background: linear-gradient(135deg, #D4AF77, #B8925A); color: #2C1F14; font-weight: bold; transition: all 0.3s; }
+    .btn-stage:hover { transform: scale(1.02); filter: brightness(1.05); }
+    .glass { background: rgba(63, 42, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 119, 0.3); }
+    .stage-header { background: rgba(63, 42, 30, 0.9); backdrop-filter: blur(10px); border: 1px solid #D4AF77; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#2C1F14] to-[#1F160F] text-[#F5EDE3]">
+  <div class="max-w-6xl mx-auto px-8 py-8">
+    <div class="stage-header rounded-3xl p-8 flex justify-between items-center mb-12">
+      <div class="flex items-center gap-6">
+        <div class="text-7xl font-black text-[#D4AF77]">05</div>
+        <div>
+          <h1 class="text-5xl font-bold">Картаны құру</h1>
+          <p class="text-[#D4AF77] text-2xl">SLAM симуляциясы (YOLOv8 объектілері негізінде)</p>
+        </div>
+      </div>
+      <a href="../index.html" class="text-[#D4AF77] hover:text-white text-xl">← Бас бетке</a>
+    </div>
+
+    <div class="glass rounded-3xl p-8">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-3xl font-semibold text-[#D4AF77]">Алматы картасы — SLAM (YOLO деректерімен)</h2>
+        <div id="slamStatus" class="px-6 py-2 bg-[#2C1F14] rounded-3xl text-sm font-medium">⏳ SLAM дайын емес</div>
+      </div>
+      
+      <div id="map" class="h-[520px] rounded-3xl border-4 border-[#D4AF77]"></div>
+
+      <div class="flex gap-4 mt-8">
+        <button onclick="startSLAM()" class="flex-1 btn-stage py-6 text-2xl rounded-3xl">
+          🗺️ SLAM-ды іске қосу
+        </button>
+        <button onclick="clearSLAM()" class="flex-1 bg-[#3F2A1E] hover:bg-red-900 py-6 text-2xl rounded-3xl">
+          🗑️ Картаны тазалау
+        </button>
+      </div>
+
+      <div id="featuresList" class="mt-8"></div>
+    </div>
+
+    <div class="flex justify-between mt-12">
+      <a href="stage4.html" class="btn-stage px-10 py-5 rounded-3xl text-xl">← Алдыңғы</a>
+      <a href="stage6.html" id="nextBtn" class="btn-stage px-10 py-5 rounded-3xl text-xl opacity-50 pointer-events-none">Келесі этап →</a>
+    </div>
+  </div>
+
+  <script>
+    let map, droneMarker;
+    let mappedFeatures = [];
+    let isRunning = false;
+
+    function initMap() {
+      map = L.map('map').setView([43.25, 76.95], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+      droneMarker = L.marker([43.25, 76.95], {
+        icon: L.divIcon({ className: 'text-5xl', html: '🚁' })
+      }).addTo(map);
+
+      loadYOLODetections();
+    }
+
+    function loadYOLODetections() {
+      const saved = localStorage.getItem('yoloDetections');
+      if (!saved) return;
+
+      const data = JSON.parse(saved);
+      mappedFeatures = [];
+
+      data.forEach(item => {
+        const marker = L.marker([parseFloat(item.lat), parseFloat(item.lng)], {
+          icon: L.divIcon({ className: 'text-4xl', html: item.emoji })
+        }).addTo(map).bindPopup(`<b>${item.name}</b><br>YOLOv8 анықтаған`);
+
+        mappedFeatures.push({ ...item, marker });
+      });
+
+      renderFeaturesList();
+    }
+
+    function startSLAM() {
+      if (isRunning) {
+        alert("SLAM қазірдің өзінде жүріп жатыр!");
+        return;
+      }
+      
+      if (mappedFeatures.length === 0) {
+        alert("4-этапта ең болмаса 1 объект анықтаңыз!");
+        return;
+      }
+      
+      isRunning = true;
+
+      document.getElementById('slamStatus').innerHTML = `<span class="animate-pulse">🔄 SLAM жұмысы жүріп жатыр... (YOLO объектілерімен)</span>`;
+
+      let i = 0;
+      const trajectory = [
+        {lat: 43.252, lng: 76.945}, {lat: 43.255, lng: 76.950},
+        {lat: 43.260, lng: 76.955}, {lat: 43.258, lng: 76.962},
+        {lat: 43.253, lng: 76.958}
+      ];
+
+      const interval = setInterval(() => {
+        if (i >= trajectory.length) {
+          clearInterval(interval);
+          isRunning = false;
+          document.getElementById('slamStatus').innerHTML = `✅ SLAM аяқталды! Картa YOLO объектілері негізінде құрылды`;
+          localStorage.setItem('slamCompleted', 'true');
+          localStorage.setItem('slamFeatures', JSON.stringify(mappedFeatures.map(f => ({
+            emoji: f.emoji, name: f.name, lat: f.lat, lng: f.lng
+          }))));
+          document.getElementById('nextBtn').classList.remove('opacity-50', 'pointer-events-none');
+          return;
+        }
+
+        const pos = trajectory[i];
+        droneMarker.setLatLng([pos.lat, pos.lng]);
+        map.panTo([pos.lat, pos.lng]);
+
+        if (i % 2 === 0 && mappedFeatures.length > 0) {
+          const idx = Math.floor(Math.random() * mappedFeatures.length);
+          const f = mappedFeatures[idx];
+          if (f.marker) {
+            f.marker.setOpacity(0.3);
+            setTimeout(() => { if (f.marker) f.marker.setOpacity(1); }, 400);
+          }
+        }
+
+        i++;
+      }, 1600);
+    }
+
+    function renderFeaturesList() {
+      const container = document.getElementById('featuresList');
+      if (mappedFeatures.length === 0) {
+        container.innerHTML = `<p class="text-center text-[#D4AF77] py-8">4-этапта YOLO объектілері анықталмаған...</p>`;
+        return;
+      }
+      let html = `<h3 class="text-2xl font-semibold mb-4 text-[#D4AF77]">YOLOv8 + SLAM тапқан ориентирлер (${mappedFeatures.length})</h3>`;
+      html += `<div class="grid grid-cols-1 gap-3">`;
+      mappedFeatures.forEach(f => {
+        html += `<div class="glass rounded-3xl p-4 flex items-center gap-4">
+            <div class="text-5xl">${f.emoji}</div>
+            <div class="flex-1">
+              <div class="font-bold">${f.name}</div>
+              <div class="text-sm text-[#D4AF77]">Lat: ${f.lat} | Lng: ${f.lng}</div>
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function clearSLAM() {
+      mappedFeatures.forEach(f => { if (f.marker) map.removeLayer(f.marker); });
+      mappedFeatures = [];
+      document.getElementById('featuresList').innerHTML = '';
+      document.getElementById('slamStatus').innerHTML = `⏳ SLAM дайын емес`;
+      droneMarker.setLatLng([43.25, 76.95]);
+      localStorage.removeItem('slamFeatures');
+      localStorage.removeItem('slamCompleted');
+      document.getElementById('nextBtn').classList.add('opacity-50', 'pointer-events-none');
+    }
+
+    document.addEventListener('DOMContentLoaded', initMap);
+  </script>
+</body>
+</html>

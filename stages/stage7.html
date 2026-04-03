@@ -1,0 +1,381 @@
+<!-- stage7.html -->
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Этап 7 — Шешім қабылдау (Барлық деректерді біріктіру)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .btn-stage { background: linear-gradient(135deg, #D4AF77, #B8925A); color: #2C1F14; font-weight: bold; transition: all 0.3s; }
+    .btn-stage:hover { transform: scale(1.02); filter: brightness(1.05); }
+    .glass { background: rgba(63, 42, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 119, 0.3); }
+    .stage-header { background: rgba(63, 42, 30, 0.9); backdrop-filter: blur(10px); border: 1px solid #D4AF77; }
+    .progress-bar { transition: width 0.5s ease; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#2C1F14] to-[#1F160F] text-[#F5EDE3]">
+  <div class="max-w-7xl mx-auto px-8 py-8">
+    <div class="stage-header rounded-3xl p-8 flex justify-between items-center mb-12">
+      <div class="flex items-center gap-6">
+        <div class="text-7xl font-black text-[#D4AF77]">07</div>
+        <div>
+          <h1 class="text-5xl font-bold">Шешім қабылдау</h1>
+          <p class="text-[#D4AF77] text-2xl">Барлық этаптардан жиналған деректер негізінде</p>
+        </div>
+      </div>
+      <a href="../index.html" class="text-[#D4AF77] hover:text-white text-xl">← Бас бетке</a>
+    </div>
+
+    <!-- Барлық этаптардың прогрессі -->
+    <div class="glass rounded-3xl p-6 mb-8">
+      <h3 class="text-xl font-bold text-[#D4AF77] mb-4">📊 Жалпы прогресс</h3>
+      <div class="grid grid-cols-6 gap-4">
+        <div class="text-center"><div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl" id="stage1Icon">⬜</div><span class="text-xs">Stage1</span></div>
+        <div class="text-center"><div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl" id="stage2Icon">⬜</div><span class="text-xs">Stage2</span></div>
+        <div class="text-center"><div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl" id="stage3Icon">⬜</div><span class="text-xs">Stage3</span></div>
+        <div class="text-center"><div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl" id="stage4Icon">⬜</div><span class="text-xs">Stage4</span></div>
+        <div class="text-center"><div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl" id="stage5Icon">⬜</div><span class="text-xs">Stage5</span></div>
+        <div class="text-center"><div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl" id="stage6Icon">⬜</div><span class="text-xs">Stage6</span></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+      <!-- Карта + Траектория -->
+      <div class="xl:col-span-2 glass rounded-3xl p-8">
+        <h2 class="text-3xl font-bold mb-4 text-[#D4AF77]">Алматы картасы — Траектория + Объектілер</h2>
+        <div id="map" class="h-96 rounded-3xl border-4 border-[#D4AF77]"></div>
+        
+        <div class="mt-6 flex gap-4">
+          <button onclick="simulateDroneFlight()" class="flex-1 btn-stage py-5 text-xl rounded-3xl">
+            🚁 Дронды баяу ұшқызу (3 сек/нүкте)
+          </button>
+          <button onclick="clearWaypoints()" class="flex-1 bg-[#3F2A1E] hover:bg-red-900 py-5 text-xl rounded-3xl">
+            ❌ Траекторияны тазалау
+          </button>
+        </div>
+        <p class="text-center text-sm text-[#D4AF77] mt-3">Stage2 траекториясы автоматты түрде жүктелді</p>
+      </div>
+
+      <!-- Деректер қорытындысы -->
+      <div class="glass rounded-3xl p-8">
+        <h2 class="text-3xl font-bold mb-4 text-[#D4AF77]">📋 Деректер жинағы</h2>
+        
+        <div id="dataSummary" class="space-y-3 text-sm">
+          <div class="flex justify-between p-3 bg-[#3F2A1E] rounded-2xl"><span>Stage1 деректері:</span><span id="stage1Status" class="text-[#D4AF77]">❌</span></div>
+          <div class="flex justify-between p-3 bg-[#3F2A1E] rounded-2xl"><span>Stage2 траектория:</span><span id="stage2Status" class="text-[#D4AF77]">❌</span></div>
+          <div class="flex justify-between p-3 bg-[#3F2A1E] rounded-2xl"><span>Stage3 PID+Fuzzy:</span><span id="stage3Status" class="text-[#D4AF77]">❌</span></div>
+          <div class="flex justify-between p-3 bg-[#3F2A1E] rounded-2xl"><span>Stage4 YOLO:</span><span id="stage4Status" class="text-[#D4AF77]">❌</span></div>
+          <div class="flex justify-between p-3 bg-[#3F2A1E] rounded-2xl"><span>Stage5 SLAM:</span><span id="stage5Status" class="text-[#D4AF77]">❌</span></div>
+          <div class="flex justify-between p-3 bg-[#3F2A1E] rounded-2xl"><span>Stage6 локалды координаттар:</span><span id="stage6Status" class="text-[#D4AF77]">❌</span></div>
+        </div>
+
+        <button onclick="generateFinalReport()" id="finalReportBtn" class="mt-6 btn-stage w-full py-5 text-xl rounded-3xl opacity-50 pointer-events-none">
+          📄 Қорытынды есеп беру
+        </button>
+      </div>
+    </div>
+
+    <!-- Қорытынды есеп -->
+    <div id="finalReport" class="mt-8 glass rounded-3xl p-8 hidden">
+      <h2 class="text-3xl font-bold text-[#D4AF77] mb-4">📊 ҚОРЫТЫНДЫ ЕСЕП</h2>
+      <div id="reportContent"></div>
+    </div>
+
+    <div class="flex justify-between mt-12">
+      <a href="stage6.html" class="btn-stage px-12 py-6 rounded-3xl text-xl">← Алдыңғы</a>
+      <button onclick="resetAllData()" class="bg-red-800 hover:bg-red-700 px-12 py-6 rounded-3xl text-xl">🔄 Барлығын қалпына келтіру</button>
+    </div>
+  </div>
+
+  <script>
+    let map, droneMarker, trajectoryPolyline;
+    let waypoints = [];
+    let yoloMarkers = [];
+    let allDataLoaded = false;
+
+    function initMap() {
+      map = L.map('map').setView([43.25, 76.95], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap | Реестр зелёных насаждений Алматы'
+      }).addTo(map);
+
+      droneMarker = L.marker([43.25, 76.95], {
+        icon: L.divIcon({ className: 'text-4xl', html: '🚁', iconSize: [30, 30] })
+      }).addTo(map);
+
+      checkAllStages();
+      loadTrajectoryFromStage2();
+      loadYOLODetections();
+    }
+
+    function checkAllStages() {
+      const stages = {
+        stage1: localStorage.getItem('stage1Data'),
+        stage2: localStorage.getItem('userTrajectory'),
+        stage3: localStorage.getItem('pidParameters'),
+        stage4: localStorage.getItem('yoloDetections'),
+        stage5: localStorage.getItem('slamCompleted'),
+        stage6: localStorage.getItem('localCoordinates')
+      };
+
+      const icons = {
+        stage1: 'stage1Icon', stage2: 'stage2Icon', stage3: 'stage3Icon',
+        stage4: 'stage4Icon', stage5: 'stage5Icon', stage6: 'stage6Icon'
+      };
+
+      let allCompleted = true;
+
+      for (const [stage, data] of Object.entries(stages)) {
+        const completed = !!data;
+        const iconElem = document.getElementById(icons[stage]);
+        const statusElem = document.getElementById(`${stage}Status`);
+        
+        if (completed) {
+          if (iconElem) {
+            iconElem.innerHTML = '✅';
+            iconElem.className = 'w-12 h-12 mx-auto rounded-full bg-green-800 flex items-center justify-center text-xl';
+          }
+          if (statusElem) statusElem.innerHTML = '✅';
+        } else {
+          if (iconElem) {
+            iconElem.innerHTML = '⬜';
+            iconElem.className = 'w-12 h-12 mx-auto rounded-full bg-[#3F2A1E] flex items-center justify-center text-xl';
+          }
+          if (statusElem) statusElem.innerHTML = '❌';
+          allCompleted = false;
+        }
+      }
+
+      allDataLoaded = allCompleted;
+      if (allCompleted) {
+        const btn = document.getElementById('finalReportBtn');
+        if (btn) {
+          btn.classList.remove('opacity-50', 'pointer-events-none');
+        }
+      }
+    }
+
+    function loadTrajectoryFromStage2() {
+      const saved = localStorage.getItem('userTrajectory');
+      if (!saved) return;
+
+      try {
+        const data = JSON.parse(saved);
+        waypoints = data.waypoints || [];
+
+        if (trajectoryPolyline) map.removeLayer(trajectoryPolyline);
+        if (waypoints.length > 0) {
+          trajectoryPolyline = L.polyline(
+            waypoints.map(wp => [wp.lat, wp.lng]),
+            { color: '#D4AF77', weight: 7, opacity: 0.9 }
+          ).addTo(map);
+
+          waypoints.forEach(wp => {
+            L.circleMarker([wp.lat, wp.lng], {
+              color: '#D4AF77', radius: 6, weight: 3, fillColor: '#D4AF77', fillOpacity: 0.5
+            }).addTo(map);
+          });
+          
+          // Картаны траекторияға қарай орналастыру
+          if (waypoints.length > 0) {
+            map.fitBounds(trajectoryPolyline.getBounds());
+          }
+        }
+      } catch(e) {
+        console.error('Trajectory load error:', e);
+      }
+    }
+
+    function loadYOLODetections() {
+      const saved = localStorage.getItem('yoloDetections');
+      if (!saved) return;
+
+      try {
+        const detections = JSON.parse(saved);
+        yoloMarkers.forEach(m => map.removeLayer(m));
+        yoloMarkers = [];
+
+        detections.forEach(d => {
+          const marker = L.marker([parseFloat(d.lat), parseFloat(d.lng)], {
+            icon: L.divIcon({ className: 'text-3xl', html: d.emoji, iconSize: [30, 30] })
+          }).addTo(map).bindPopup(`<b>${d.name}</b><br>Lat: ${d.lat}<br>Lng: ${d.lng}`);
+          yoloMarkers.push(marker);
+        });
+      } catch(e) {
+        console.error('YOLO load error:', e);
+      }
+    }
+
+    function simulateDroneFlight() {
+      if (waypoints.length < 2) {
+        alert("Траектория жоқ! Stage2-де траектория салыңыз.");
+        return;
+      }
+
+      let i = 0;
+      const interval = setInterval(() => {
+        if (i >= waypoints.length) {
+          clearInterval(interval);
+          alert("🚁 Дрон мақсатқа жетті!\nСимуляция сәтті аяқталды.");
+          return;
+        }
+        droneMarker.setLatLng([waypoints[i].lat, waypoints[i].lng]);
+        map.panTo([waypoints[i].lat, waypoints[i].lng]);
+        i++;
+      }, 3000);
+    }
+
+    function clearWaypoints() {
+      waypoints = [];
+      if (trajectoryPolyline) {
+        map.removeLayer(trajectoryPolyline);
+        trajectoryPolyline = null;
+      }
+      alert("🗑️ Траектория тазаланды!");
+    }
+
+    function generateFinalReport() {
+      if (!allDataLoaded) {
+        alert("Барлық этаптарды толығымен орындаңыз!");
+        return;
+      }
+
+      try {
+        const stage1Data = JSON.parse(localStorage.getItem('stage1Data'));
+        const trajectoryData = JSON.parse(localStorage.getItem('userTrajectory'));
+        const pidData = JSON.parse(localStorage.getItem('pidParameters'));
+        const yoloData = JSON.parse(localStorage.getItem('yoloDetections'));
+        const localData = JSON.parse(localStorage.getItem('localCoordinates'));
+
+        // Stage3 деректерін қауіпсіз оқу
+        const stability = pidData.stability || pidData.hybridStability || '95';
+        const kp = pidData.kp || '4.5';
+        const ki = pidData.ki || '1.5';
+        const kd = pidData.kd || '1.2';
+        const finalHeight = pidData.finalHeight || '98.5';
+        const finalError = pidData.finalError || '1.5';
+
+        const reportHtml = `
+          <div class="space-y-6">
+            <div class="border-b border-[#D4AF77] pb-4">
+              <h3 class="text-2xl font-bold">📁 Stage1: Деректерді дайындау</h3>
+              <p>Жазбалар саны: <b>${stage1Data.recordsCount || 0}</b></p>
+              <p>Өңделген уақыт: ${stage1Data.processedAt ? new Date(stage1Data.processedAt).toLocaleString() : 'Белгісіз'}</p>
+            </div>
+            
+            <div class="border-b border-[#D4AF77] pb-4">
+              <h3 class="text-2xl font-bold">🗺️ Stage2: Траектория</h3>
+              <p>Нүктелер саны: <b>${trajectoryData.count || trajectoryData.waypoints?.length || 0}</b></p>
+              <p>Ұзындығы: шамамен ${((trajectoryData.count || trajectoryData.waypoints?.length || 0) * 100).toFixed(0)} метр</p>
+            </div>
+            
+            <div class="border-b border-[#D4AF77] pb-4">
+              <h3 class="text-2xl font-bold">⚙️ Stage3: PID + Fuzzy Logic параметрлері</h3>
+              <div class="grid grid-cols-3 gap-4 mt-2">
+                <div class="text-center p-2 bg-[#3F2A1E] rounded-xl">
+                  <span class="text-[#D4AF77]">Kp</span>
+                  <p class="text-2xl font-bold">${kp}</p>
+                </div>
+                <div class="text-center p-2 bg-[#3F2A1E] rounded-xl">
+                  <span class="text-[#D4AF77]">Ki</span>
+                  <p class="text-2xl font-bold">${ki}</p>
+                </div>
+                <div class="text-center p-2 bg-[#3F2A1E] rounded-xl">
+                  <span class="text-[#D4AF77]">Kd</span>
+                  <p class="text-2xl font-bold">${kd}</p>
+                </div>
+              </div>
+              <p class="mt-3">Тұрақтылық (Гибрид): <b class="text-green-500 text-xl">${stability}%</b></p>
+              ${pidData.pidStability ? `<p>PID тұрақтылық: ${pidData.pidStability}%</p>` : ''}
+              ${pidData.fuzzyStability ? `<p>Fuzzy Logic тұрақтылық: ${pidData.fuzzyStability}%</p>` : ''}
+              <p>Соңғы биіктік: ${finalHeight}м</p>
+              <p>Қателік: ${finalError}м</p>
+              <div class="w-full bg-[#3F2A1E] rounded-full h-3 mt-3">
+                <div class="h-3 bg-green-500 rounded-full" style="width: ${stability}%"></div>
+              </div>
+            </div>
+            
+            <div class="border-b border-[#D4AF77] pb-4">
+              <h3 class="text-2xl font-bold">🔍 Stage4: YOLOv8 объектілері</h3>
+              <p>Анықталған объектілер: <b>${yoloData.length}</b></p>
+              <div class="flex flex-wrap gap-2 mt-2">
+                ${yoloData.map(d => `<span class="bg-[#3F2A1E] px-3 py-1 rounded-full">${d.emoji || '📍'} ${d.name}</span>`).join('')}
+              </div>
+            </div>
+            
+            <div class="border-b border-[#D4AF77] pb-4">
+              <h3 class="text-2xl font-bold">🗺️ Stage5: SLAM картасы</h3>
+              <p>Статус: <b class="text-green-500">✅ Аяқталды</b></p>
+              <p>Ориентирлер саны: ${yoloData.length}</p>
+            </div>
+            
+            <div>
+              <h3 class="text-2xl font-bold">📍 Stage6: Локалды координаттар</h3>
+              <p>Түрлендірілген нүктелер: <b>${localData.length}</b></p>
+              <div class="overflow-x-auto mt-3">
+                <table class="w-full text-sm">
+                  <thead>
+                    <tr class="border-b border-[#D4AF77]">
+                      <th class="text-left py-2">Объект</th>
+                      <th class="text-left py-2">X (м)</th>
+                      <th class="text-left py-2">Y (м)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${localData.slice(0, 10).map(d => `
+                      <tr class="border-b border-[#3F2A1E]">
+                        <td class="py-2">${d.emoji || '📍'} ${d.name}</td>
+                        <td class="py-2">${d.localX || d.x || 0}</td>
+                        <td class="py-2">${d.localY || d.y || 0}</td>
+                      </tr>
+                    `).join('')}
+                    ${localData.length > 10 ? `<tr><td colspan="3" class="text-center text-[#D4AF77] py-2">... және тағы ${localData.length - 10} объект</td></tr>` : ''}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+            <div class="mt-8 p-6 bg-gradient-to-r from-[#D4AF77] to-[#B8925A] rounded-3xl text-[#2C1F14] text-center">
+              <h3 class="text-3xl font-bold">🎉 ҚОРЫТЫНДЫ</h3>
+              <p class="text-xl mt-2">Деректер сәтті өңделді, траектория құрылды,</p>
+              <p class="text-xl">PID + Fuzzy Logic параметрлері оңтайландырылды,</p>
+              <p class="text-xl">YOLOv8 объектілері анықталды, SLAM картасы жасалды</p>
+              <p class="text-xl">және координаттар түрлендірілді!</p>
+              <p class="text-2xl font-bold mt-4">✅ Жүйе толықтай дайын!</p>
+              <p class="text-lg mt-2">Жалпы тұрақтылық: <b>${stability}%</b></p>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('reportContent').innerHTML = reportHtml;
+        document.getElementById('finalReport').classList.remove('hidden');
+        
+        // Есепке дейін жылжыту
+        document.getElementById('finalReport').scrollIntoView({ behavior: 'smooth' });
+        
+      } catch(e) {
+        console.error('Report generation error:', e);
+        alert('Есеп генерациялау кезінде қате кетті: ' + e.message);
+      }
+    }
+
+    function resetAllData() {
+      if (confirm("Барлық деректерді қалпына келтіргіңіз келе ме? Бұл әрекетті қайтару мүмкін емес.")) {
+        localStorage.clear();
+        alert("Барлық деректер қалпына келтірілді! Бас беттен бастаңыз.");
+        window.location.href = '../index.html';
+      }
+    }
+
+    // Бет жүктелгенде прогресті тексеру
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      // Әр 2 секунд сайын прогресті тексеру (басқа беттерден келгенде)
+      setInterval(checkAllStages, 2000);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!-- stage6.html -->
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Этап 6 — Координаттарды өзгерту</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .btn-stage { background: linear-gradient(135deg, #D4AF77, #B8925A); color: #2C1F14; font-weight: bold; transition: all 0.3s; }
+    .btn-stage:hover { transform: scale(1.02); filter: brightness(1.05); }
+    .glass { background: rgba(63, 42, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 119, 0.3); }
+    .stage-header { background: rgba(63, 42, 30, 0.9); backdrop-filter: blur(10px); border: 1px solid #D4AF77; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#2C1F14] to-[#1F160F] text-[#F5EDE3]">
+  <div class="max-w-6xl mx-auto px-8 py-8">
+    
+    <div class="stage-header rounded-3xl p-8 flex justify-between items-center mb-12">
+      <div class="flex items-center gap-6">
+        <div class="text-7xl font-black text-[#D4AF77]">06</div>
+        <div>
+          <h1 class="text-5xl font-bold">Координаттарды өзгерту</h1>
+          <p class="text-[#D4AF77] text-2xl">GPS → Локалды координаттар (метр)</p>
+        </div>
+      </div>
+      <a href="../index.html" class="text-[#D4AF77] hover:text-white text-xl">← Бас бетке</a>
+    </div>
+
+    <div class="glass rounded-3xl p-8">
+      <h2 class="text-3xl font-semibold mb-6 text-[#D4AF77]">YOLOv8 (4-этап) анықтаған объектілер</h2>
+      
+      <div id="pointsList" class="mb-8"></div>
+
+      <button onclick="convertAllPoints()" id="convertBtn"
+              class="w-full btn-stage py-6 text-2xl rounded-3xl mb-8">
+        🔄 Барлық координаттарды локалдыға түрлендіру
+      </button>
+
+      <div id="resultTable" class="hidden">
+        <h3 class="text-2xl font-semibold mb-4 text-[#D4AF77]">Түрлендірілген координаттар (локалды X, Y)</h3>
+        <table class="w-full text-left">
+          <thead><tr class="border-b border-[#D4AF77]"><th class="py-3">Объект</th><th class="py-3">GPS (Lat, Lon)</th><th class="py-3">Локалды X (м)</th><th class="py-3">Локалды Y (м)</th></tr></thead>
+          <tbody id="tableBody" class="text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="flex justify-between mt-12">
+      <a href="stage5.html" class="btn-stage px-10 py-5 rounded-3xl text-xl">← Алдыңғы</a>
+      <a href="stage7.html" id="nextBtn" class="btn-stage px-10 py-5 rounded-3xl text-xl opacity-50 pointer-events-none">Келесі этап →</a>
+    </div>
+  </div>
+
+  <script>
+    let points = [];
+    const BASE_LAT = 43.25;
+    const BASE_LON = 76.95;
+
+    function gpsToLocal(lat, lon) {
+      const latDiff = lat - BASE_LAT;
+      const lonDiff = lon - BASE_LON;
+      const x = (lonDiff * 111320 * Math.cos(BASE_LAT * Math.PI / 180)).toFixed(2);
+      const y = (latDiff * 111320).toFixed(2);
+      return { x: parseFloat(x), y: parseFloat(y) };
+    }
+
+    function loadYOLOPoints() {
+      const saved = localStorage.getItem('yoloDetections');
+      if (!saved) {
+        document.getElementById('pointsList').innerHTML = `<p class="text-center py-12 text-[#D4AF77]">4-этапта ешбір объект анықталмаған.<br>Алдымен 4-этапқа өтіп, YOLOv8-ді іске қосыңыз.</p>`;
+        return;
+      }
+
+      points = JSON.parse(saved);
+      let html = `<h3 class="text-xl font-semibold mb-4">Анықталған объектілер (${points.length} дана)</h3>`;
+      html += `<div class="grid grid-cols-1 gap-3">`;
+
+      points.forEach(p => {
+        html += `<div class="glass rounded-3xl p-4 flex items-center gap-4">
+            <div class="text-5xl">${p.emoji}</div>
+            <div class="flex-1">
+              <div class="font-bold">${p.name}</div>
+              <div class="text-sm text-[#D4AF77]">GPS: ${p.lat}, ${p.lng}</div>
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+      document.getElementById('pointsList').innerHTML = html;
+    }
+
+    function convertAllPoints() {
+      if (points.length === 0) {
+        alert("4-этапта ешбір объект жоқ!");
+        return;
+      }
+
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+
+      const convertedPoints = points.map(p => {
+        const local = gpsToLocal(parseFloat(p.lat), parseFloat(p.lng));
+        return { ...p, localX: local.x, localY: local.y };
+      });
+
+      convertedPoints.forEach(p => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-[#3F2A1E] hover:bg-[#3F2A1E]';
+        row.innerHTML = `<td class="py-4 flex items-center gap-3"><span class="text-3xl">${p.emoji}</span><span>${p.name}</span></td>
+          <td class="py-4 font-mono">${p.lat}, ${p.lng}</td>
+          <td class="py-4 font-mono text-[#D4AF77]">${p.localX} м</td>
+          <td class="py-4 font-mono text-[#D4AF77]">${p.localY} м</td>`;
+        tbody.appendChild(row);
+      });
+
+      document.getElementById('resultTable').classList.remove('hidden');
+      
+      // 7-этап үшін сақтаймыз
+      localStorage.setItem('localCoordinates', JSON.stringify(convertedPoints));
+      localStorage.setItem('stage6Completed', 'true');
+      
+      document.getElementById('nextBtn').classList.remove('opacity-50', 'pointer-events-none');
+      
+      alert("✅ Барлық координаттар локалдыға түрлендірілді және 7-этап үшін сақталды!");
+    }
+
+    document.addEventListener('DOMContentLoaded', loadYOLOPoints);
+  </script>
+</body>
+</html>

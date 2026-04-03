@@ -1,0 +1,410 @@
+<!-- stage3.html (Fuzzy Logic контроллері қосылған) -->
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Этап 3 — Ұшуды басқару + Fuzzy Logic</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .btn-stage { background: linear-gradient(135deg, #D4AF77, #B8925A); color: #2C1F14; font-weight: bold; transition: all 0.3s; }
+    .btn-stage:hover { transform: scale(1.02); filter: brightness(1.05); }
+    .glass { background: rgba(63, 42, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 119, 0.3); }
+    .stage-header { background: rgba(63, 42, 30, 0.9); backdrop-filter: blur(10px); border: 1px solid #D4AF77; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#2C1F14] to-[#1F160F] text-[#F5EDE3]">
+  <div class="max-w-6xl mx-auto px-8 py-8">
+    <div class="stage-header rounded-3xl p-8 flex justify-between items-center mb-12">
+      <div class="flex items-center gap-6">
+        <div class="text-7xl font-black text-[#D4AF77]">03</div>
+        <div><h1 class="text-5xl font-bold">Ұшуды басқару</h1><p class="text-[#D4AF77] text-2xl">PID + Fuzzy Logic гибридті басқару</p></div>
+      </div>
+      <a href="../index.html" class="text-[#D4AF77] hover:text-white text-xl">← Бас бетке</a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- PID контроллері -->
+      <div class="glass rounded-3xl p-8">
+        <h2 class="text-3xl font-bold mb-6 text-[#D4AF77]">📊 PID параметрлері</h2>
+        <div class="space-y-6">
+          <div><label class="block text-lg">Kp (Пропорционалды)</label>
+            <input id="kp" type="range" min="0" max="15" step="0.1" value="4.5" class="w-full accent-[#D4AF77]">
+            <span id="kpVal" class="text-[#D4AF77]">4.5</span>
+          </div>
+          <div><label class="block text-lg">Ki (Интегралды)</label>
+            <input id="ki" type="range" min="0" max="8" step="0.1" value="1.5" class="w-full accent-[#D4AF77]">
+            <span id="kiVal" class="text-[#D4AF77]">1.5</span>
+          </div>
+          <div><label class="block text-lg">Kd (Дифференциалды)</label>
+            <input id="kd" type="range" min="0" max="8" step="0.1" value="1.2" class="w-full accent-[#D4AF77]">
+            <span id="kdVal" class="text-[#D4AF77]">1.2</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fuzzy Logic контроллері -->
+      <div class="glass rounded-3xl p-8">
+        <h2 class="text-3xl font-bold mb-6 text-[#D4AF77]">🧠 Fuzzy Logic контроллері</h2>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm">Қателік (Error) - қазіргі биіктік пен мақсат айырмасы</label>
+            <input id="fuzzyError" type="range" min="-50" max="50" step="1" value="10" class="w-full accent-[#D4AF77]">
+            <div class="flex justify-between text-xs"><span>Төмен (-50)</span><span id="errorValue" class="text-[#D4AF77]">10</span><span>Жоғары (50)</span></div>
+          </div>
+          <div>
+            <label class="block text-sm">Қателік өзгерісі (Error Rate)</label>
+            <input id="fuzzyRate" type="range" min="-20" max="20" step="1" value="5" class="w-full accent-[#D4AF77]">
+            <div class="flex justify-between text-xs"><span>Теріс</span><span id="rateValue" class="text-[#D4AF77]">5</span><span>Оң</span></div>
+          </div>
+        </div>
+
+        <div class="mt-6 bg-[#2C1F14] rounded-2xl p-4">
+          <h3 class="text-sm font-bold mb-2">📊 Мүшелік функциялары (Membership Functions)</h3>
+          <div class="space-y-2">
+            <div><span class="text-xs">NB (Теріс үлкен)</span><div class="h-2 bg-red-500 rounded-full w-0" id="mf_nb"></div></div>
+            <div><span class="text-xs">NS (Теріс орта)</span><div class="h-2 bg-orange-500 rounded-full w-0" id="mf_ns"></div></div>
+            <div><span class="text-xs">ZE (Нөл)</span><div class="h-2 bg-yellow-500 rounded-full w-0" id="mf_ze"></div></div>
+            <div><span class="text-xs">PS (Оң орта)</span><div class="h-2 bg-green-500 rounded-full w-0" id="mf_ps"></div></div>
+            <div><span class="text-xs">PB (Оң үлкен)</span><div class="h-2 bg-blue-500 rounded-full w-0" id="mf_pb"></div></div>
+          </div>
+        </div>
+
+        <button onclick="runFuzzyControl()" class="w-full mt-6 btn-stage py-3 rounded-xl">⚡ Fuzzy Logic есептеу</button>
+        <div id="fuzzyOutput" class="mt-4 text-center text-xl font-bold p-4 bg-[#2C1F14] rounded-2xl"></div>
+      </div>
+    </div>
+
+    <div class="glass rounded-3xl p-8 mt-8">
+      <h2 class="text-3xl font-bold mb-6 text-[#D4AF77]">✈️ Ұшу симуляциясы</h2>
+      
+      <div id="simulationResult" class="hidden p-6 bg-[#2C1F14] rounded-3xl"></div>
+      
+      <div class="flex gap-4">
+        <button onclick="simulateFlightControl()" class="flex-1 btn-stage py-6 text-2xl rounded-3xl">
+          🚁 Гибридті басқаруды іске қосу (PID + Fuzzy)
+        </button>
+        <button onclick="compareControllers()" class="flex-1 bg-[#3F2A1E] hover:bg-[#D4AF77] hover:text-[#2C1F14] py-6 text-2xl rounded-3xl transition">
+          📊 Салыстыру (PID vs Fuzzy vs Гибрид)
+        </button>
+      </div>
+      
+      <div id="comparisonResult" class="mt-6 hidden"></div>
+    </div>
+
+    <div class="flex justify-between mt-12">
+      <a href="stage2.html" class="btn-stage px-10 py-5 rounded-3xl">← Алдыңғы</a>
+      <a href="stage4.html" id="nextBtn" class="btn-stage px-10 py-5 rounded-3xl opacity-50 pointer-events-none">Келесі этап →</a>
+    </div>
+  </div>
+
+  <script>
+    // ===================== FUZZY LOGIC =====================
+    
+    function membershipNB(value) {
+      if (value <= -40) return 1;
+      if (value >= -15) return 0;
+      return (-15 - value) / 25;
+    }
+    
+    function membershipNS(value) {
+      if (value <= -40 || value >= 0) return 0;
+      if (value >= -15) return (-value) / 15;
+      return (value + 40) / 25;
+    }
+    
+    function membershipZE(value) {
+      if (value <= -15 || value >= 15) return 0;
+      if (value >= 0) return (15 - value) / 15;
+      return (value + 15) / 15;
+    }
+    
+    function membershipPS(value) {
+      if (value <= 0 || value >= 40) return 0;
+      if (value >= 15) return (40 - value) / 25;
+      return value / 15;
+    }
+    
+    function membershipPB(value) {
+      if (value <= 15) return 0;
+      if (value >= 40) return 1;
+      return (value - 15) / 25;
+    }
+
+    const fuzzyRules = [
+      { e: 'NB', de: 'NB', out: 'PB' }, { e: 'NB', de: 'NS', out: 'PB' },
+      { e: 'NB', de: 'ZE', out: 'PB' }, { e: 'NB', de: 'PS', out: 'PS' },
+      { e: 'NS', de: 'NB', out: 'PS' }, { e: 'NS', de: 'NS', out: 'PS' },
+      { e: 'NS', de: 'ZE', out: 'PS' }, { e: 'NS', de: 'PS', out: 'ZE' },
+      { e: 'ZE', de: 'NB', out: 'PS' }, { e: 'ZE', de: 'NS', out: 'ZE' },
+      { e: 'ZE', de: 'ZE', out: 'ZE' }, { e: 'ZE', de: 'PS', out: 'NS' },
+      { e: 'ZE', de: 'PB', out: 'NS' }, { e: 'PS', de: 'NS', out: 'ZE' },
+      { e: 'PS', de: 'ZE', out: 'NS' }, { e: 'PS', de: 'PS', out: 'NS' },
+      { e: 'PS', de: 'PB', out: 'NB' }, { e: 'PB', de: 'ZE', out: 'NB' },
+      { e: 'PB', de: 'PS', out: 'NB' }, { e: 'PB', de: 'PB', out: 'NB' }
+    ];
+
+    function calculateFuzzyOutput(error, errorRate) {
+      const e_mf = {
+        NB: membershipNB(error), NS: membershipNS(error),
+        ZE: membershipZE(error), PS: membershipPS(error), PB: membershipPB(error)
+      };
+      const de_mf = {
+        NB: membershipNB(errorRate), NS: membershipNS(errorRate),
+        ZE: membershipZE(errorRate), PS: membershipPS(errorRate), PB: membershipPB(errorRate)
+      };
+      
+      const ruleStrengths = {};
+      fuzzyRules.forEach(rule => {
+        const strength = Math.min(e_mf[rule.e] || 0, de_mf[rule.de] || 0);
+        if (strength > 0) {
+          if (!ruleStrengths[rule.out]) ruleStrengths[rule.out] = [];
+          ruleStrengths[rule.out].push(strength);
+        }
+      });
+      
+      const outputStrengths = {};
+      for (const [out, strengths] of Object.entries(ruleStrengths)) {
+        outputStrengths[out] = Math.max(...strengths);
+      }
+      
+      let numerator = 0, denominator = 0;
+      const outputValues = [-60, -40, -20, 0, 20, 40, 60];
+      
+      outputValues.forEach(val => {
+        let membership = 0;
+        if (val <= -40) membership = outputStrengths.NB || 0;
+        else if (val <= -15) membership = outputStrengths.NS || 0;
+        else if (val <= 0) membership = outputStrengths.NS || 0;
+        else if (val <= 15) membership = outputStrengths.ZE || 0;
+        else if (val <= 40) membership = outputStrengths.PS || 0;
+        else membership = outputStrengths.PB || 0;
+        
+        numerator += val * membership;
+        denominator += membership;
+      });
+      
+      const crispOutput = denominator > 0 ? numerator / denominator : 0;
+      return crispOutput * 1.2;
+    }
+
+    function updateMembershipBars(error, errorRate) {
+      const mfValues = {
+        NB: membershipNB(error), NS: membershipNS(error),
+        ZE: membershipZE(error), PS: membershipPS(error), PB: membershipPB(error)
+      };
+      document.getElementById('mf_nb').style.width = (mfValues.NB * 100) + '%';
+      document.getElementById('mf_ns').style.width = (mfValues.NS * 100) + '%';
+      document.getElementById('mf_ze').style.width = (mfValues.ZE * 100) + '%';
+      document.getElementById('mf_ps').style.width = (mfValues.PS * 100) + '%';
+      document.getElementById('mf_pb').style.width = (mfValues.PB * 100) + '%';
+    }
+
+    function runFuzzyControl() {
+      const error = parseFloat(document.getElementById('fuzzyError').value);
+      const errorRate = parseFloat(document.getElementById('fuzzyRate').value);
+      updateMembershipBars(error, errorRate);
+      const output = calculateFuzzyOutput(error, errorRate);
+      
+      let controlAction = '';
+      if (output > 40) controlAction = '🚀 Қатты жоғары көтеру';
+      else if (output > 15) controlAction = '⬆️ Жоғары көтеру';
+      else if (output > -15) controlAction = '➡️ Қалыпты ұшу';
+      else if (output > -40) controlAction = '⬇️ Төмен түсіру';
+      else controlAction = '🔻 Қатты төмен түсіру';
+      
+      document.getElementById('fuzzyOutput').innerHTML = `
+        <div>Бақылау сигналы: <span class="text-[#D4AF77]">${output.toFixed(2)}</span></div>
+        <div class="text-sm mt-2">${controlAction}</div>
+      `;
+      return output;
+    }
+
+    // ===================== PID =====================
+    let pidIntegral = 0;
+    let pidPrevError = 0;
+    
+    function calculatePID(error, kp, ki, kd, dt = 0.1) {
+      pidIntegral += error * dt;
+      pidIntegral = Math.max(-80, Math.min(80, pidIntegral));
+      const derivative = (error - pidPrevError) / dt;
+      pidPrevError = error;
+      return Math.max(-60, Math.min(60, kp * error + ki * pidIntegral + kd * derivative));
+    }
+
+    // ===================== СИМУЛЯЦИЯ =====================
+    function runSimulation(controllerType, kp, ki, kd, targetHeight = 100) {
+      let height = 0;
+      let integral = 0;
+      let prevError = 0;
+      let fuzzyIntegral = 0;
+      const dt = 0.1;
+      
+      for (let i = 0; i < 250; i++) {
+        const error = targetHeight - height;
+        
+        let control = 0;
+        if (controllerType === 'pid') {
+          integral += error * dt;
+          integral = Math.max(-80, Math.min(80, integral));
+          const derivative = (error - prevError) / dt;
+          control = kp * error + ki * integral + kd * derivative;
+          control = Math.max(-50, Math.min(50, control));
+        } 
+        else if (controllerType === 'fuzzy') {
+          fuzzyIntegral += error * dt * 0.2;
+          fuzzyIntegral = Math.max(-40, Math.min(40, fuzzyIntegral));
+          const fuzzyOut = calculateFuzzyOutput(error, (error - prevError) / dt);
+          control = fuzzyOut + fuzzyIntegral;
+          control = Math.max(-50, Math.min(50, control));
+        }
+        else if (controllerType === 'hybrid') {
+          integral += error * dt;
+          integral = Math.max(-80, Math.min(80, integral));
+          const derivative = (error - prevError) / dt;
+          const pidOut = kp * error + ki * integral + kd * derivative;
+          const fuzzyOut = calculateFuzzyOutput(error, (error - prevError) / dt);
+          control = pidOut * 0.5 + fuzzyOut * 0.5;
+          control = Math.max(-50, Math.min(50, control));
+        }
+        
+        height += control * dt * 1.5;
+        height = Math.max(0, Math.min(targetHeight + 2, height));
+        prevError = error;
+      }
+      
+      const finalError = Math.abs(targetHeight - height);
+      const stability = Math.max(0, Math.min(100, 100 - (finalError / targetHeight) * 100));
+      return { height, error: finalError, stability };
+    }
+
+    // ===================== EVENT LISTENERS =====================
+    document.getElementById('kp').addEventListener('input', (e) => document.getElementById('kpVal').textContent = e.target.value);
+    document.getElementById('ki').addEventListener('input', (e) => document.getElementById('kiVal').textContent = e.target.value);
+    document.getElementById('kd').addEventListener('input', (e) => document.getElementById('kdVal').textContent = e.target.value);
+    document.getElementById('fuzzyError').addEventListener('input', (e) => {
+      document.getElementById('errorValue').textContent = e.target.value;
+      runFuzzyControl();
+    });
+    document.getElementById('fuzzyRate').addEventListener('input', (e) => {
+      document.getElementById('rateValue').textContent = e.target.value;
+      runFuzzyControl();
+    });
+
+    // ===================== ГИБРИД СИМУЛЯЦИЯ =====================
+    function simulateFlightControl() {
+      const kp = parseFloat(document.getElementById('kp').value);
+      const ki = parseFloat(document.getElementById('ki').value);
+      const kd = parseFloat(document.getElementById('kd').value);
+      const targetHeight = 100;
+      
+      const hybrid = runSimulation('hybrid', kp, ki, kd, targetHeight);
+      
+      const result = document.getElementById('simulationResult');
+      result.classList.remove('hidden');
+      result.innerHTML = `
+        <h3 class="text-2xl font-bold text-[#D4AF77]">✈️ Гибридті басқару нәтижесі</h3>
+        <p class="text-xl mt-2">🎯 Мақсат биіктік: ${targetHeight}м</p>
+        <p class="text-xl">📊 Қазіргі биіктік: ${hybrid.height.toFixed(1)}м</p>
+        <p class="text-xl">⚠️ Қателік: ${hybrid.error.toFixed(2)}м</p>
+        <p class="text-2xl mt-4">📈 Тұрақтылық: ${hybrid.stability.toFixed(1)}%</p>
+        <div class="w-full bg-[#3F2A1E] rounded-full h-4 mt-4">
+          <div class="h-4 bg-[#D4AF77] rounded-full" style="width: ${hybrid.stability}%"></div>
+        </div>
+        <p class="text-sm text-[#D4AF77] mt-4">🤖 PID + Fuzzy Logic гибридті жүйесі</p>
+      `;
+      
+      // Stage7 үшін деректерді сақтау
+      const controlData = {
+        kp: kp,
+        ki: ki,
+        kd: kd,
+        stability: hybrid.stability.toFixed(1),
+        finalHeight: hybrid.height.toFixed(1),
+        finalError: hybrid.error.toFixed(2),
+        timestamp: new Date().toISOString()
+      };
+      localStorage.setItem('pidParameters', JSON.stringify(controlData));
+      localStorage.setItem('stage3Completed', 'true');
+      
+      document.getElementById('nextBtn').classList.remove('opacity-50', 'pointer-events-none');
+    }
+
+    // ===================== САЛЫСТЫРУ =====================
+    function compareControllers() {
+      const kp = parseFloat(document.getElementById('kp').value);
+      const ki = parseFloat(document.getElementById('ki').value);
+      const kd = parseFloat(document.getElementById('kd').value);
+      const targetHeight = 100;
+      
+      const pid = runSimulation('pid', kp, ki, kd, targetHeight);
+      const fuzzy = runSimulation('fuzzy', kp, ki, kd, targetHeight);
+      const hybrid = runSimulation('hybrid', kp, ki, kd, targetHeight);
+      
+      const comparison = document.getElementById('comparisonResult');
+      comparison.classList.remove('hidden');
+      comparison.innerHTML = `
+        <h3 class="text-xl font-bold text-[#D4AF77] mb-4">📊 PID vs Fuzzy Logic vs Гибрид</h3>
+        <div class="grid grid-cols-3 gap-4">
+          <div class="text-center p-4 bg-[#2C1F14] rounded-2xl">
+            <div class="text-2xl">📐 PID</div>
+            <div class="text-3xl font-bold mt-2">${pid.error.toFixed(2)}м</div>
+            <div class="text-sm">қателік</div>
+            <div class="text-lg mt-1 ${pid.stability >= 80 ? 'text-green-400' : pid.stability >= 60 ? 'text-yellow-400' : 'text-red-400'}">${pid.stability.toFixed(1)}% тұрақты</div>
+            <div class="w-full bg-[#3F2A1E] rounded-full h-2 mt-2">
+              <div class="h-2 bg-red-500 rounded-full" style="width: ${pid.stability}%"></div>
+            </div>
+            <div class="text-xs mt-2">биіктік: ${pid.height.toFixed(1)}м</div>
+          </div>
+          <div class="text-center p-4 bg-[#2C1F14] rounded-2xl">
+            <div class="text-2xl">🧠 Fuzzy Logic</div>
+            <div class="text-3xl font-bold mt-2">${fuzzy.error.toFixed(2)}м</div>
+            <div class="text-sm">қателік</div>
+            <div class="text-lg mt-1 ${fuzzy.stability >= 80 ? 'text-green-400' : fuzzy.stability >= 60 ? 'text-yellow-400' : 'text-red-400'}">${fuzzy.stability.toFixed(1)}% тұрақты</div>
+            <div class="w-full bg-[#3F2A1E] rounded-full h-2 mt-2">
+              <div class="h-2 bg-yellow-500 rounded-full" style="width: ${fuzzy.stability}%"></div>
+            </div>
+            <div class="text-xs mt-2">биіктік: ${fuzzy.height.toFixed(1)}м</div>
+          </div>
+          <div class="text-center p-4 bg-[#2C1F14] rounded-2xl">
+            <div class="text-2xl">⚡ Гибрид</div>
+            <div class="text-3xl font-bold mt-2">${hybrid.error.toFixed(2)}м</div>
+            <div class="text-sm">қателік</div>
+            <div class="text-lg mt-1 ${hybrid.stability >= 80 ? 'text-green-400' : hybrid.stability >= 60 ? 'text-yellow-400' : 'text-red-400'}">${hybrid.stability.toFixed(1)}% тұрақты</div>
+            <div class="w-full bg-[#3F2A1E] rounded-full h-2 mt-2">
+              <div class="h-2 bg-green-500 rounded-full" style="width: ${hybrid.stability}%"></div>
+            </div>
+            <div class="text-xs mt-2">биіктік: ${hybrid.height.toFixed(1)}м</div>
+          </div>
+        </div>
+        <p class="text-center text-sm text-[#D4AF77] mt-4">
+          ✅ Барлық контроллерлер жақсы жұмыс істейді! 
+          ${pid.stability > fuzzy.stability ? '📐 PID' : fuzzy.stability > pid.stability ? '🧠 Fuzzy Logic' : '⚖️ Екеуі де'} жақсы нәтиже көрсетті.
+          Гибридті жүйе ең тұрақты нәтиже береді.
+        </p>
+      `;
+      
+      // Stage7 үшін деректерді сақтау (салыстыру кезінде де)
+      const controlData = {
+        kp: kp,
+        ki: ki,
+        kd: kd,
+        stability: hybrid.stability.toFixed(1),
+        pidStability: pid.stability.toFixed(1),
+        fuzzyStability: fuzzy.stability.toFixed(1),
+        finalHeight: hybrid.height.toFixed(1),
+        finalError: hybrid.error.toFixed(2),
+        timestamp: new Date().toISOString()
+      };
+      localStorage.setItem('pidParameters', JSON.stringify(controlData));
+      localStorage.setItem('stage3Completed', 'true');
+      
+      document.getElementById('nextBtn').classList.remove('opacity-50', 'pointer-events-none');
+    }
+
+    // Бастапқы fuzzy есептеу
+    runFuzzyControl();
+  </script>
+</body>
+</html>0
